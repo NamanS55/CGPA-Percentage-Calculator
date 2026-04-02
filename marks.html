@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA & Grade Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f; --surface:#111118; --surface2:#1a1a26;
+    --border:#2a2a3d; --text:#e8e8f0; --text2:#8888aa; --text3:#444466;
+    --accent:#7c6dfa; --accent2:#a594fd;
+    --green:#22d3a0; --yellow:#f5c542; --orange:#ff9f4a; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:48px 48px;opacity:.25;pointer-events:none}
+  .wrap{position:relative;max-width:800px;margin:0 auto;padding:40px 20px 60px}
+ 
+  h1{font-size:clamp(22px,5vw,34px);font-weight:800;letter-spacing:-1px;margin-bottom:4px}
+  h1 span{color:var(--accent2)}
+  .sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:32px}
+ 
+  .tabs{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;width:fit-content;margin-bottom:24px}
+  .tab{padding:8px 20px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text2);transition:.15s}
+  .tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(124,109,250,.4)}
+  .tab:not(.active):hover{color:var(--text);background:var(--surface2)}
+ 
+  .results{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:24px;position:relative;overflow:hidden}
+  .results::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--green))}
+  .res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  @media(max-width:480px){.res-grid{grid-template-columns:1fr 1fr}}
+  .res-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+  .res-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+  .res-val{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1}
+  .res-box:last-child .res-val{font-size:38px}
+  .res-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text2);margin-top:3px}
+ 
+  .prog-row{display:flex;justify-content:space-between;margin-bottom:8px}
+  .prog-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text2)}
+  .track{height:7px;background:var(--surface2);border-radius:99px;border:1px solid var(--border);overflow:hidden}
+  .fill{height:100%;border-radius:99px;width:0%;transition:width .5s,background .3s}
+  .fill.green{background:linear-gradient(90deg,#22d3a0,#4ade80)}
+  .fill.yellow{background:linear-gradient(90deg,#f5c542,#fbbf24)}
+  .fill.orange{background:linear-gradient(90deg,#ff9f4a,#f97316)}
+  .fill.red{background:linear-gradient(90deg,#ff6b6b,#ef4444)}
+ 
+  .tcard{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:16px}
+  .thead{display:grid;padding:12px 18px;background:var(--surface2);border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text2);gap:10px}
+  .ph{grid-template-columns:2fr 1.2fr 1fr 1fr 36px}
+  .gh{grid-template-columns:2fr 1fr 1fr 36px}
+  .row{display:grid;align-items:center;padding:10px 18px;gap:10px;border-bottom:1px solid var(--border);animation:in .15s ease}
+  .row:last-child{border-bottom:none}
+  .row:hover{background:var(--surface2)}
+  .pr{grid-template-columns:2fr 1.2fr 1fr 1fr 36px}
+  .gr{grid-template-columns:2fr 1fr 1fr 36px}
+  @keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+ 
+  input,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:7px 10px;outline:none;transition:.15s;-webkit-appearance:none}
+  input[type=text]{font-family:'Syne',sans-serif;font-size:13px}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,109,250,.15)}
+  input::placeholder{color:var(--text3)}
+ 
+  .badge{font-size:12px;font-weight:700;text-align:center;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2)}
+  .del{width:30px;height:30px;border-radius:7px;background:transparent;border:1px solid var(--border);color:var(--text3);cursor:pointer;font-size:13px;transition:.15s;justify-self:end}
+  .del:hover{background:rgba(255,107,107,.12);border-color:#ff6b6b;color:#ff6b6b}
+ 
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.15s}
+  .bp{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(124,109,250,.35)}
+  .bp:hover{background:var(--accent2);transform:translateY(-1px)}
+  .bo{background:var(--surface);border:1px solid var(--border);color:var(--text2)}
+  .bo:hover{color:var(--text);background:var(--surface2)}
+ 
+  .cg{color:var(--green)!important}.cy{color:var(--yellow)!important}
+  .co{color:var(--orange)!important}.cr{color:var(--red)!important}
+  .bg-g{background:rgba(34,211,160,.12)!important;border-color:rgba(34,211,160,.3)!important}
+  .bg-y{background:rgba(245,197,66,.12)!important;border-color:rgba(245,197,66,.3)!important}
+  .bg-o{background:rgba(255,159,74,.12)!important;border-color:rgba(255,159,74,.3)!important}
+  .bg-r{background:rgba(255,107,107,.12)!important;border-color:rgba(255,107,107,.3)!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GPA <span>&</span> Grade</h1>
+  <div class="sub">// Academic Calculator</div>
+ 
+  <div class="tabs">
+    <button class="tab active" id="tP" onclick="setMode('p')">📊 Percentage</button>
+    <button class="tab" id="tG" onclick="setMode('g')">🎯 GPA (10-pt)</button>
+  </div>
+ 
+  <div class="results">
+    <div class="res-grid">
+      <div class="res-box">
+        <div class="res-label">🎯 Percentage</div>
+        <div class="res-val" id="rPct">—</div>
+        <div class="res-sub">out of 100</div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">📊 GPA</div>
+        <div class="res-val" id="rGpa">—</div>
+        <div class="res-sub">10-point scale</div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">🏆 Grade</div>
+        <div class="res-val" id="rGrade">—</div>
+        <div class="res-sub" id="rLabel">—</div>
+      </div>
+    </div>
+    <div class="prog-row">
+      <span class="prog-lbl">Performance</span>
+      <span class="prog-lbl" id="pPct">0%</span>
+    </div>
+    <div class="track"><div class="fill" id="bar"></div></div>
+  </div>
+ 
+  <div class="tcard">
+    <div class="thead ph" id="hdr">
+      <span>Subject</span><span>Marks (0–100)</span><span>Credits</span><span>Grade</span><span></span>
+    </div>
+    <div id="list"></div>
+  </div>
+ 
+  <div class="actions">
+    <button class="btn bp" onclick="add()">＋ Add Subject</button>
+    <button class="btn bo" onclick="reset()">↺ Reset</button>
+  </div>
+</div>
+ 
+<script>
+const G=[
+  {l:'A+',min:90,gpa:10,c:'g'},{l:'A',min:80,gpa:9,c:'g'},
+  {l:'B+',min:75,gpa:8.5,c:'y'},{l:'B',min:70,gpa:8,c:'y'},
+  {l:'C+',min:65,gpa:7,c:'o'},{l:'C',min:60,gpa:6,c:'o'},
+  {l:'D',min:50,gpa:5,c:'r'},{l:'F',min:0,gpa:0,c:'r'}
+];
+const GL={A:'Excellent','A+':'Outstanding','B+':'Very Good',B:'Good','C+':'Above Avg',C:'Average',D:'Pass',F:'Fail'};
+const CLSMAP={g:'green',y:'yellow',o:'orange',r:'red'};
+ 
+let mode='p', subs=[], uid=0;
+ 
+const gf=m=>G.find(g=>m>=g.min)||G[G.length-1];
+const gi=l=>G.find(g=>g.l===l)||G[G.length-1];
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+const $=id=>document.getElementById(id);
+ 
+function setMode(m){
+  mode=m;
+  $('tP').classList.toggle('active',m==='p');
+  $('tG').classList.toggle('active',m==='g');
+  const h=$('hdr');
+  if(m==='p'){
+    h.className='thead ph';
+    h.innerHTML='<span>Subject</span><span>Marks (0–100)</span><span>Credits</span><span>Grade</span><span></span>';
+  } else {
+    h.className='thead gh';
+    h.innerHTML='<span>Subject</span><span>Grade</span><span>Credits</span><span></span>';
+  }
+  renderAll(); calc();
+}
+ 
+function add(doCalc=true){
+  const s={id:uid++,name:'',marks:'',grade:'A',credits:3};
+  subs.push(s); renderRow(s); if(doCalc)calc();
+}
+ 
+function rem(i){
+  subs=subs.filter(s=>s.id!==i);
+  $('r'+i)?.remove(); calc();
+}
+ 
+function upd(i,f,v){
+  const s=subs.find(s=>s.id===i); if(!s)return;
+  s[f]=(f==='credits'||f==='marks')?(v===''?'':parseFloat(v)):v;
+  calc();
+}
+ 
+function renderAll(){ $('list').innerHTML=''; subs.forEach(renderRow); }
+ 
+function renderRow(s){
+  const el=document.createElement('div');
+  el.id='r'+s.id;
+  const opts=G.map(g=>`<option${g.l===s.grade?' selected':''}>${g.l}</option>`).join('');
+  if(mode==='p'){
+    el.className='row pr';
+    el.innerHTML=`
+      <input type="text" placeholder="Subject" value="${esc(s.name)}" oninput="upd(${s.id},'name',this.value)">
+      <input type="number" min="0" max="100" placeholder="e.g. 85" value="${s.marks}" oninput="upd(${s.id},'marks',this.value)">
+      <input type="number" min="0" max="10" step="0.5" value="${s.credits}" oninput="upd(${s.id},'credits',this.value)">
+      <div class="badge" id="b${s.id}">—</div>
+      <button class="del" onclick="rem(${s.id})">✕</button>`;
+  } else {
+    el.className='row gr';
+    el.innerHTML=`
+      <input type="text" placeholder="Subject" value="${esc(s.name)}" oninput="upd(${s.id},'name',this.value)">
+      <select onchange="upd(${s.id},'grade',this.value)">${opts}</select>
+      <input type="number" min="0" max="10" step="0.5" value="${s.credits}" oninput="upd(${s.id},'credits',this.value)">
+      <button class="del" onclick="rem(${s.id})">✕</button>`;
+  }
+  $('list').appendChild(el);
+}
+ 
+function calc(){
+  if(mode==='p'){
+    let wm=0,wc=0,n=0;
+    subs.forEach(s=>{
+      const m=parseFloat(s.marks),c=parseFloat(s.credits)||1;
+      const b=$('b'+s.id);
+      if(!isNaN(m)&&m>=0&&m<=100){
+        const g=gf(m); wm+=m*c; wc+=c; n++;
+        if(b){b.textContent=g.l;b.className='badge c'+g.c+' bg-'+g.c;}
+      } else if(b){b.textContent='—';b.className='badge';}
+    });
+    if(!n){empty();return;}
+    const pct=wc?wm/wc:0;
+    show(pct,pct/10,gf(pct));
+  } else {
+    if(!subs.length){empty();return;}
+    let wg=0,wc=0;
+    subs.forEach(s=>{const g=gi(s.grade),c=parseFloat(s.credits)||1;wg+=g.gpa*c;wc+=c;});
+    const gpa=wc?wg/wc:0;
+    show(gpa*10,gpa,gf(gpa*10));
+  }
+}
+ 
+function show(pct,gpa,g){
+  $('rPct').textContent=pct.toFixed(2)+'%';
+  $('rGpa').textContent=gpa.toFixed(2);
+  $('rGrade').textContent=g.l;
+  $('rLabel').textContent=GL[g.l]||'';
+  ['rPct','rGpa','rGrade'].forEach(id=>$(id).className='res-val c'+g.c);
+  $('bar').style.width=Math.min(100,pct).toFixed(1)+'%';
+  $('bar').className='fill '+CLSMAP[g.c];
+  $('pPct').textContent=pct.toFixed(1)+'%';
+}
+ 
+function empty(){
+  ['rPct','rGpa','rGrade'].forEach(i=>{$(i).textContent='—';$(i).className='res-val';});
+  $('rLabel').textContent='Enter marks above';
+  $('bar').style.width='0%'; $('bar').className='fill'; $('pPct').textContent='0%';
+}
+ 
+function reset(){ subs=[];uid=0;$('list').innerHTML=''; for(let i=0;i<3;i++)add(false); calc(); }
+ 
+for(let i=0;i<3;i++)add(false); calc();
+</script>
+</body>
+</html>
